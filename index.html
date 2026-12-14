@@ -86,6 +86,19 @@ placeholder="Enter your own test password">
 Educational tool • No passwords uploaded or stored
 </p>
 
+
+<div class="card">
+  <h3>📷 WiFi QR Password Reader</h3>
+  <p>Upload your own WiFi QR Code image.</p>
+
+  <input
+    type="file"
+    accept="image/*"
+    onchange="if(this.files[0]) readWifiQR(this.files[0])"
+  >
+
+  <div id="qrResult" class="result"></div>
+</div>
 <script>
 function audit(){
  const name=document.getElementById("ssid").value.trim();
@@ -120,7 +133,74 @@ function lab(){
  "An attacker may test commonly used passwords against "+
  "an authorized test system. Weak and reused passwords "+
  "are risky. Use long, unique passwords and WPA3 where supported.";
+ }
+async function readWifiQR(file) {
+  const output = document.getElementById("qrResult");
+
+  try {
+    if (!("BarcodeDetector" in window)) {
+      output.innerText =
+        "QR scanning is not supported in this browser.";
+      return;
+    }
+
+    const detector = new BarcodeDetector({
+      formats: ["qr_code"]
+    });
+
+    const image = await createImageBitmap(file);
+    const codes = await detector.detect(image);
+
+    if (!codes.length) {
+      output.innerText = "No QR code found.";
+      return;
+    }
+
+    const data = codes[0].rawValue;
+    const match = data.match(
+      /^WIFI:T:([^;]*);S:((?:\\.|[^;])*);P:((?:\\.|[^;])*);/
+    );
+
+    if (!match) {
+      output.innerText = "This is not a Wi-Fi QR code.";
+      return;
+    }
+
+    const unescapeQR = value =>
+      value.replace(/\\([\\;,:"])/g, "$1");
+
+    
+output.textContent = "";
+
+const network = document.createElement("p");
+network.textContent = "Network: " + match[2];
+
+const security = document.createElement("p");
+security.textContent = "Security: " + match[1];
+
+const password = document.createElement("p");
+password.textContent = "Password: " + unescapeQR(match[3]);
+
+const copyBtn = document.createElement("button");
+copyBtn.textContent = "📋 Copy Password";
+
+copyBtn.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(unescapeQR(match[3]));
+    copyBtn.textContent = "Copied!";
+  } catch {
+    copyBtn.textContent = "Copy unavailable";
+  }
+};
+
+output.append(network, security, password, copyBtn);
+
+
+  } catch (error) {
+    output.innerText = "Unable to read this QR image.";
+  }
 }
+
 </script>
 </body>
 </html>
