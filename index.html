@@ -157,11 +157,33 @@ async function readWifiQR(file) {
     }
 
     const data = codes[0].rawValue;
-    const match = data.match(
-      /^WIFI:T:([^;]*);S:((?:\\.|[^;])*);P:((?:\\.|[^;])*);/
-    );
+    
+const data = codes[0].rawValue;
 
-    if (!match) {
+const fields = {};
+const parts = data.replace(/^WIFI:/, "")
+  .match(/(?:\\.|[^;])+/g) || [];
+
+for (const part of parts) {
+  const i = part.indexOf(":");
+  if (i > 0) {
+    fields[part.slice(0, i)] =
+      part.slice(i + 1).replace(/\\([\\;,:"])/g, "$1");
+  }
+}
+
+if (!data.startsWith("WIFI:") || !fields.S) {
+  output.textContent = "This is not a valid WiFi QR code.";
+  return;
+}
+
+const match = [
+  null,
+  fields.T || "Unknown",
+  fields.S,
+  fields.P || ""
+];
+ {
       output.innerText = "This is not a Wi-Fi QR code.";
       return;
     }
