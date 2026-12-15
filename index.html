@@ -156,69 +156,47 @@ async function readWifiQR(file) {
       return;
     }
 
-    const data = codes[0].rawValue;
-    
 const data = codes[0].rawValue;
 
-const fields = {};
-const parts = data.replace(/^WIFI:/, "")
-  .match(/(?:\\.|[^;])+/g) || [];
-
-for (const part of parts) {
-  const i = part.indexOf(":");
-  if (i > 0) {
-    fields[part.slice(0, i)] =
-      part.slice(i + 1).replace(/\\([\\;,:"])/g, "$1");
-  }
-}
-
-if (!data.startsWith("WIFI:") || !fields.S) {
-  output.textContent = "This is not a valid WiFi QR code.";
+if (!data.startsWith("WIFI:")) {
+  output.textContent = "This is not a Wi-Fi QR code.";
   return;
 }
 
-const match = [
-  null,
-  fields.T || "Unknown",
-  fields.S,
-  fields.P || ""
-];
- {
-      output.innerText = "This is not a Wi-Fi QR code.";
-      return;
-    }
+const fields = {};
 
-    const unescapeQR = value =>
-      value.replace(/\\([\\;,:"])/g, "$1");
-
-    
-output.textContent = "";
+data.slice(5).split(";").forEach(part => {
+  const i = part.indexOf(":");
+  if (i > 0) {
+    fields[part.slice(0, i)] = part.slice(i + 1);
+  }
+});
 
 const network = document.createElement("p");
-network.textContent = "Network: " + match[2];
+network.textContent = "Network: " + (fields.S || "Unknown");
 
 const security = document.createElement("p");
-security.textContent = "Security: " + match[1];
+security.textContent = "Security: " + (fields.T || "Unknown");
 
 const password = document.createElement("p");
-password.textContent = "Password: " + unescapeQR(match[3]);
+password.textContent = "Password: " + (fields.P || "");
 
 const copyBtn = document.createElement("button");
 copyBtn.textContent = "📋 Copy Password";
 
 copyBtn.onclick = async () => {
   try {
-    await navigator.clipboard.writeText(unescapeQR(match[3]));
+    await navigator.clipboard.writeText(fields.P || "");
     copyBtn.textContent = "Copied!";
   } catch {
     copyBtn.textContent = "Copy unavailable";
   }
 };
 
+output.textContent = "";
 output.append(network, security, password, copyBtn);
 
-
-  } catch (error) {
+      } catch (error) {
     output.innerText = "Unable to read this QR image.";
   }
 }
